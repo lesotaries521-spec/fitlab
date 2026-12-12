@@ -9,24 +9,14 @@ export interface Exercise {
   custom?: boolean;
 }
 
-export interface SetEntry {
-  reps: number | null;
-  weight: number | null; // kg
-  done: boolean;
-}
-
-export interface CardioEntry {
-  minutes: number | null;
-  km: number | null;
-  done: boolean;
-}
+export interface SetEntry { reps: number | null; weight: number | null; done: boolean }
+export interface CardioEntry { minutes: number | null; km: number | null; done: boolean }
 
 export interface WorkoutExercise {
   id: string;
   exerciseId: string;
-  sets: SetEntry[]; // musculation
-  cardio: CardioEntry | null; // cardio
-  note?: string;
+  sets: SetEntry[];
+  cardio: CardioEntry | null;
 }
 
 export interface Template {
@@ -50,32 +40,30 @@ export interface Workout {
   favorite: boolean;
 }
 
-export type PhotoKind = 'session' | 'body';
-export type Angle = 'face' | 'gauche' | 'droit' | 'dos' | 'pose';
+export type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snack';
 
-export interface PhotoMeta {
+export interface FoodEntry {
   id: string;
-  kind: PhotoKind;
-  takenAt: number;
-  workoutId: string | null;
-  angle: Angle | null;
-  caption: string;
-  favorite: boolean;
-  width: number;
-  height: number;
+  day: string; // AAAA-MM-JJ
+  meal: Meal;
+  name: string;
+  qty: string; // ex. « 150 g », « 1 œuf »
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  nutriscore: NutriGrade | null;
+  createdAt: number;
 }
 
-export interface WeightEntry { id: string; date: number; kg: number }
-export interface MeasureEntry { id: string; date: number; chest: number | null; waist: number | null; hips: number | null; arm: number | null; thigh: number | null }
+export type NutriGrade = 'a' | 'b' | 'c' | 'd' | 'e';
 
 export interface Settings {
   name: string;
   restSeconds: number;
-  lockEnabled: boolean;
-  pinHash: string | null;
-  pinSalt: string | null;
-  credentialId: string | null; // Face ID / Touch ID (WebAuthn)
-  trackingStart: number | null; // début du suivi photo
+  calorieGoal: number;
+  stepGoal: number;
+  startedAt: number | null; // début du suivi « Lock in »
 }
 
 export interface AppData {
@@ -84,7 +72,6 @@ export interface AppData {
   customExercises: Exercise[];
   templates: Template[];
   workouts: Workout[];
-  photos: PhotoMeta[];
-  weights: WeightEntry[];
-  measures: MeasureEntry[];
+  foods: FoodEntry[];
+  steps: Record<string, number>; // AAAA-MM-JJ → pas
 }

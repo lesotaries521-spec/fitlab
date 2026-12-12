@@ -48,3 +48,10 @@ export const parseNum = (v: string): number | null => {
   const n = parseFloat(v.replace(',', '.'));
   return Number.isFinite(n) ? n : null;
 };
+
+/** Clé de jour locale AAAA-MM-JJ. */
+export function dayKey(t: number | Date = Date.now()) {
+  const d = new Date(t);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+export function keyToTime(k: string) { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d).getTime(); }

@@ -1,15 +1,15 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Activity, Dumbbell, NotebookPen, ChartLine, Images, ChevronUp } from 'lucide-react';
+import { Activity, Dumbbell, Grid3x3, Utensils, Footprints, ChevronUp } from 'lucide-react';
 import { activeWorkout, useData } from '../lib/store';
 import { fmtClock } from '../lib/utils';
 import { cx } from './ui';
 
 const TABS = [
   { to: '/', label: "Aujourd'hui", icon: Activity, match: ['', 'settings'] },
-  { to: '/train', label: 'Entraînement', icon: Dumbbell, match: ['train', 'template', 'exercises'] },
-  { to: '/journal', label: 'Journal', icon: NotebookPen, match: ['journal'] },
-  { to: '/progress', label: 'Progrès', icon: ChartLine, match: ['progress', 'exercise'] },
-  { to: '/photos', label: 'Photos', icon: Images, match: ['photos', 'photo', 'compare'] },
+  { to: '/train', label: 'Entraînement', icon: Dumbbell, match: ['train', 'template'] },
+  { to: '/lockin', label: 'Lock in', icon: Grid3x3, match: ['lockin', 'journal'] },
+  { to: '/nutrition', label: 'Nutrition', icon: Utensils, match: ['nutrition'] },
+  { to: '/steps', label: 'Pas', icon: Footprints, match: ['steps'] },
 ];
 
 function WorkoutBar() {
@@ -34,7 +34,7 @@ export function Layout({ section, children }: { section: string; children: React
       <main>{children}</main>
       <nav className="fixed inset-x-0 bottom-0 z-40">
         <div className="mx-auto max-w-2xl"><WorkoutBar /></div>
-        <div className="material hairline-top pb-[env(safe-area-inset-bottom)]" style={{ boxShadow: 'inset 0 0.5px 0 var(--separator)' }}>
+        <div className="material pb-[env(safe-area-inset-bottom)]" style={{ boxShadow: 'inset 0 0.5px 0 var(--separator)' }}>
           <div className="mx-auto flex max-w-2xl justify-around px-1 pt-1.5 pb-1">
             {TABS.map(t => {
               const active = t.match.includes(section);

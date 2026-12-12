@@ -1,25 +1,23 @@
 # Fit Lab
 
-Application de musculation et de cardio, en ligne sur GitHub Pages :
+Application d'entraînement, de nutrition et de suivi des pas, en ligne sur GitHub Pages :
 **https://lesotaries521-spec.github.io/fitlab/**
 
-## Fonctions
+## Sections
 
-- **Aujourd'hui** : démarrer une séance, résumé de la semaine (séances, volume, kilomètres), raccourci « Mon évolution photo », dernière séance, poids.
-- **Entraînement** : séances types personnalisées (musculation et cardio), bibliothèque d'exercices + exercices personnels, séance libre.
-- **Séance en cours** : séries (charge × répétitions), valeurs de la dernière fois, minuteur de repos automatique, cardio (durée, distance, allure calculée), notes.
-- **Journal** : chaque séance devient un album (date, type, durée, exercices, performances, photos, notes), favoris.
-- **Progrès** : 1RM estimé, charge max, volume, records, distances ; poids et mensurations avec courbes.
-- **Photos** : photos de séance et de transformation (face, profils, dos, pose), galerie (chronologique, par mois, par séance, par type, favoris), étapes Début / J+30 / J+60 / J+90, comparaison avant/après avec curseur ou côte à côte.
+- **Aujourd'hui** : pas du jour, séances de la semaine, consommation du jour (calories, macros, Nutri-Score moyen), démarrage rapide d'une séance.
+- **Entraînement** : séances types personnalisées (musculation et cardio), bibliothèque d'exercices, séance en cours avec minuteur de repos.
+- **Lock in** : grille annuelle de régularité (vert = entraîné, rouge = manqué), série, jours actifs, régularité, dernières séances.
+- **Nutrition** : calories restantes, macros, repas Déjeuner / Midi / Souper / Collations, Nutri-Score par aliment et moyennes (pondérées par les calories). Recherche dans les aliments courants et dans tous les produits d'Open Food Facts.
+- **Pas** : saisie quotidienne (depuis l'app Santé), objectif, 7 derniers jours, statistiques.
 
-## Confidentialité
+## Données
 
-- Les photos et les données sont enregistrées **uniquement sur l'appareil** (stockage du navigateur). Rien n'est envoyé sur internet, ni sur GitHub.
-- Espace photos verrouillable par code, et Face ID / Touch ID quand l'appareil le permet.
-- Aucune publication ni partage automatique ; suppression définitive et enregistrement des photos possibles.
-- Les photos ne sont jamais utilisées pour entraîner une IA.
+- Tout est enregistré **sur l'appareil** (stockage du navigateur). Export / import dans Réglages.
+- La recherche de produits envoie seulement le mot cherché à Open Food Facts (base collaborative ouverte).
+- Une app web ne peut pas lire automatiquement les pas de l'app Santé : la saisie est manuelle.
 
 ## Code
 
 - Source : `app-src/` (React, TypeScript, Tailwind CSS, Vite).
-- Publication : `app-src/publish.sh` construit l'app et copie `index.html` + `assets/` à la racine, servie par GitHub Pages.
+- Publication : `app-src/publish.sh` construit l'app et copie `index.html` + `assets/` à la racine.

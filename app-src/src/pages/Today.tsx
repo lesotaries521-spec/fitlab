@@ -1,129 +1,130 @@
-import { Play, Settings, Lock, Camera, ArrowLeftRight, ChevronRight, Scale, Images } from 'lucide-react';
-import { actions, activeWorkout, finishedWorkouts, useData, workoutCardio, workoutVolume } from '../lib/store';
+import { useState } from 'react';
+import { Play, Settings, Footprints, Plus, ChevronRight, Flame } from 'lucide-react';
+import { actions, activeWorkout, dayFoods, finishedWorkouts, totals, trainedDays, useData } from '../lib/store';
+import { averageNutri } from '../lib/foods';
 import { go } from '../lib/router';
-import { DAY, fmtDateLong, fmtDuration, fmtNumber, relDays, startOfDay, startOfWeek } from '../lib/utils';
-import { Button, Card, IconButton, Page, Row, List, Section, Stat, cx } from '../components/ui';
-import { PhotoImg, useUnlocked } from '../components/shared';
+import { DAY, dayKey, fmtDateLong, fmtNumber, startOfDay, startOfWeek } from '../lib/utils';
+import { Button, Card, IconButton, Page, Section, cx } from '../components/ui';
+import { NutriBadge, Ring } from '../components/shared';
+import { MacroBars } from './Nutrition';
+import { StepSheet } from './Steps';
 
 export function Today() {
   const d = useData();
   const active = activeWorkout(d);
   const done = finishedWorkouts(d);
-  const unlocked = useUnlocked();
+  const trained = trainedDays(d);
+  const today = dayKey();
+  const [stepsOpen, setStepsOpen] = useState(false);
 
+  // Pas
+  const steps = d.steps[today] ?? 0;
+  const stepGoal = d.settings.stepGoal;
+
+  // Séances
   const weekStart = startOfWeek();
-  const week = done.filter(w => w.start >= weekStart);
-  const volume = week.reduce((s, w) => s + workoutVolume(w), 0);
-  const km = week.reduce((s, w) => s + workoutCardio(w).km, 0);
+  const weekCount = done.filter(w => w.start >= weekStart).length;
+  const yearCount = done.filter(w => new Date(w.start).getFullYear() === new Date().getFullYear()).length;
   const days = Array.from({ length: 7 }, (_, i) => {
     const t = weekStart + i * DAY;
-    return { t, trained: done.some(w => startOfDay(w.start) === t), today: t === startOfDay(), label: new Date(t).toLocaleDateString('fr-FR', { weekday: 'narrow' }) };
+    return { t, ok: trained.has(dayKey(t)), past: t < startOfDay(), today: t === startOfDay(), label: new Date(t).toLocaleDateString('fr-FR', { weekday: 'narrow' }) };
   });
 
-  const templates = [...d.templates].sort((a, b) => (b.lastUsed ?? b.createdAt) - (a.lastUsed ?? a.createdAt)).slice(0, 6);
-  const photos = [...d.photos].sort((a, b) => b.takenAt - a.takenAt);
-  const lastPhoto = photos[0];
-  const body = photos.filter(p => p.kind === 'body');
-  const sinceStart = d.settings.trackingStart ? Math.floor((Date.now() - d.settings.trackingStart) / DAY) : null;
-  const lastW = d.weights[d.weights.length - 1];
-  const prevW = d.weights[d.weights.length - 2];
-  const last = done[0];
+  // Consommation
+  const foods = dayFoods(today, d);
+  const t = totals(foods);
+  const goal = d.settings.calorieGoal;
+  const left = goal - t.kcal;
 
-  function start(t?: (typeof d.templates)[number]) {
-    actions.startWorkout(t);
-    go('/workout');
-  }
+  const templates = [...d.templates].sort((a, b) => (b.lastUsed ?? b.createdAt) - (a.lastUsed ?? a.createdAt)).slice(0, 6);
+  const start = (tp?: (typeof d.templates)[number]) => { actions.startWorkout(tp); go('/workout'); };
 
   return (
     <Page eyebrow={fmtDateLong(Date.now())} title={d.settings.name ? `Bonjour ${d.settings.name}` : "Aujourd'hui"}
       trailing={<IconButton label="Réglages" onClick={() => go('/settings')}><Settings size={18} /></IconButton>}>
 
-      {active ? (
-        <Card className="mb-8 p-5 anim-in" onClick={() => go('/workout')}>
-          <p className="t-foot font-semibold uppercase tracking-wide text-accent">En cours</p>
-          <p className="mt-1 t-title">{active.name}</p>
-          <p className="t-sub text-label-2">Commencée à {new Date(active.start).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</p>
-          <Button className="mt-4 w-full"><Play size={18} fill="currentColor" /> Reprendre</Button>
-        </Card>
-      ) : (
-        <Section>
-          <Button className="w-full" onClick={() => start()}><Play size={18} fill="currentColor" /> Démarrer une séance</Button>
-          {templates.length > 0 && (
-            <div className="no-scrollbar -mx-5 mt-3 flex gap-2.5 overflow-x-auto px-5 pb-1">
-              {templates.map(t => (
-                <button key={t.id} onClick={() => start(t)} className="press w-40 shrink-0 rounded-[16px] bg-surface p-3.5 text-left">
-                  <p className="truncate t-headline">{t.name}</p>
-                  <p className="t-foot text-label-2">{t.type} · {t.exercises.length} exercice{t.exercises.length > 1 ? 's' : ''}</p>
-                </button>
-              ))}
-            </div>
-          )}
-        </Section>
-      )}
-
-      <Section title="Cette semaine">
-        <Card className="p-5">
-          <div className="grid grid-cols-3 gap-4">
-            <Stat label="Séances" value={week.length} />
-            <Stat label="Volume" value={volume >= 1000 ? fmtNumber(volume / 1000, 1) : fmtNumber(volume)} unit={volume >= 1000 ? 't' : 'kg'} />
-            <Stat label="Cardio" value={fmtNumber(km, 1)} unit="km" />
+      <div className="mb-8 grid grid-cols-2 gap-3">
+        {/* Pas */}
+        <Card className="p-4 anim-in" onClick={() => go('/steps')}>
+          <div className="mb-3 flex items-center justify-between">
+            <p className="t-headline">Pas</p>
+            <button onClick={e => { e.stopPropagation(); setStepsOpen(true); }} aria-label="Saisir mes pas" className="press grid h-7 w-7 place-items-center rounded-full bg-accent-soft text-accent"><Plus size={16} /></button>
           </div>
-          <div className="mt-5 flex justify-between">
+          <div className="flex items-center gap-3">
+            <Ring value={steps} max={stepGoal} size={58} stroke={7}><Footprints size={18} className="text-accent" /></Ring>
+            <div className="min-w-0">
+              <p className="text-[24px] leading-7 font-semibold tracking-tight tabular">{fmtNumber(steps)}</p>
+              <p className="t-foot text-label-2">/ {fmtNumber(stepGoal)}</p>
+            </div>
+          </div>
+        </Card>
+
+        {/* Séances */}
+        <Card className="p-4 anim-in" onClick={() => go('/lockin')}>
+          <div className="mb-3 flex items-center justify-between">
+            <p className="t-headline">Séances</p>
+            <Flame size={18} className="text-accent" />
+          </div>
+          <p className="text-[24px] leading-7 font-semibold tracking-tight tabular">{weekCount}<span className="ml-1 t-foot font-normal text-label-2">cette semaine</span></p>
+          <div className="mt-2.5 flex justify-between">
             {days.map(x => (
-              <div key={x.t} className="flex flex-col items-center gap-1.5">
-                <span className={cx('h-2 w-8 rounded-full', x.trained ? 'bg-accent' : 'bg-fill')} />
-                <span className={cx('t-cap', x.today ? 'font-bold text-label' : 'text-label-2')}>{x.label.toUpperCase()}</span>
-              </div>
+              <span key={x.t} title={x.label} className={cx('h-[18px] w-[14px] rounded-[4px]', x.ok ? 'bg-[#22b573]' : x.past ? 'bg-[#f0452b]/80' : 'bg-fill', x.today && !x.ok && 'ring-1 ring-label-3')} />
             ))}
           </div>
+          <p className="mt-2 t-foot text-label-2">{yearCount} cette année</p>
         </Card>
-      </Section>
+      </div>
 
-      <Section title="Mon évolution photo" action={unlocked && body.length > 1 ? <a href="#/compare" className="t-sub text-accent">Comparer</a> : undefined}>
-        {!unlocked ? (
-          <Card className="flex items-center gap-4 p-5" onClick={() => go('/photos')}>
-            <span className="grid h-12 w-12 place-items-center rounded-full bg-fill"><Lock size={20} className="text-label-2" /></span>
-            <div className="flex-1"><p className="t-headline">Espace privé</p><p className="t-foot text-label-2">Déverrouille pour voir tes photos</p></div>
-            <ChevronRight size={18} className="text-label-3" />
-          </Card>
-        ) : lastPhoto ? (
-          <Card onClick={() => go('/photos')}>
-            <div className="flex">
-              <PhotoImg id={lastPhoto.id} className="h-36 w-24 shrink-0" />
-              <div className="flex flex-1 flex-col justify-between p-4">
-                <div>
-                  <p className="t-foot text-label-2">Dernière photo · {relDays(lastPhoto.takenAt)}</p>
-                  <p className="mt-1 t-headline">{photos.length} photo{photos.length > 1 ? 's' : ''}</p>
-                  {sinceStart !== null && <p className="t-sub text-label-2">Suivi depuis {sinceStart} jour{sinceStart > 1 ? 's' : ''}</p>}
-                </div>
-                <div className="flex gap-2">
-                  {body.length > 1 && <Button size="sm" variant="tinted" onClick={e => { e.stopPropagation(); go('/compare'); }}><ArrowLeftRight size={15} /> Comparer</Button>}
-                  <Button size="sm" variant="gray" aria-label="Ajouter une photo" onClick={e => { e.stopPropagation(); go('/photos?add=1'); }}><Camera size={15} />{body.length > 1 ? '' : ' Ajouter'}</Button>
-                </div>
+      {/* Consommation */}
+      <Section title="Consommation" action={<a href="#/nutrition" className="flex items-center t-sub text-accent">Détail <ChevronRight size={16} /></a>}>
+        <div className="overflow-hidden rounded-[22px] p-5 text-white" style={{ background: 'radial-gradient(120% 100% at 0% 0%, #4a2414 0%, #24130c 60%, #150c08 100%)' }}>
+          <div className="flex items-center gap-4">
+            <Ring value={t.kcal} max={goal} size={92} stroke={9} color={left < 0 ? '#ff5a3c' : '#ff7a3d'} track="rgba(255,255,255,.14)">
+              <div className="text-center leading-tight">
+                <p className="text-[20px] font-bold tabular">{fmtNumber(Math.abs(Math.round(left)))}</p>
+                <p className="text-[10px] text-white/65">{left >= 0 ? 'restantes' : 'en trop'}</p>
+              </div>
+            </Ring>
+            <div className="flex-1">
+              <p className="t-foot text-white/60">Mangé aujourd'hui</p>
+              <p className="tabular"><span className="text-[28px] leading-8 font-semibold">{fmtNumber(Math.round(t.kcal))}</span><span className="ml-1 t-sub text-white/60">/ {fmtNumber(goal)} kcal</span></p>
+              <div className="mt-1.5 flex items-center gap-2">
+                <span className="t-foot text-white/60">Nutri-Score moyen</span>
+                {averageNutri(foods) ? <NutriBadge grade={averageNutri(foods)} /> : <span className="t-foot text-white/40">—</span>}
               </div>
             </div>
+          </div>
+          <div className="mt-5"><MacroBars t={t} goal={goal} dark /></div>
+          <Button size="md" className="mt-5 w-full !bg-white/12 !text-white" onClick={() => go('/nutrition?add=1')}><Plus size={17} /> Ajouter un aliment</Button>
+        </div>
+      </Section>
+
+      {/* Entraînement */}
+      <Section title="Entraînement">
+        {active ? (
+          <Card className="p-5" onClick={() => go('/workout')}>
+            <p className="t-foot font-semibold uppercase tracking-wide text-accent">En cours</p>
+            <p className="mt-1 t-title">{active.name}</p>
+            <Button className="mt-4 w-full"><Play size={18} fill="currentColor" /> Reprendre</Button>
           </Card>
         ) : (
-          <Card className="p-5 text-center">
-            <Images size={28} className="mx-auto mb-2 text-label-3" />
-            <p className="t-headline">Commence ton suivi visuel</p>
-            <p className="mx-auto mt-1 max-w-xs t-sub text-label-2">Une photo de face aujourd'hui, et compare dans 30 jours.</p>
-            <Button size="md" variant="tinted" className="mt-4" onClick={() => go('/photos?add=body')}><Camera size={17} /> Ajouter une photo</Button>
-          </Card>
+          <>
+            <Button className="w-full" onClick={() => start()}><Play size={18} fill="currentColor" /> Démarrer une séance</Button>
+            {templates.length > 0 && (
+              <div className="no-scrollbar -mx-5 mt-3 flex gap-2.5 overflow-x-auto px-5 pb-1">
+                {templates.map(tp => (
+                  <button key={tp.id} onClick={() => start(tp)} className="press w-40 shrink-0 rounded-[16px] bg-surface p-3.5 text-left">
+                    <p className="truncate t-headline">{tp.name}</p>
+                    <p className="t-foot text-label-2">{tp.exercises.length} exercice{tp.exercises.length > 1 ? 's' : ''}</p>
+                  </button>
+                ))}
+              </div>
+            )}
+          </>
         )}
       </Section>
 
-      <Section title="Récemment">
-        <List>
-          {last ? (
-            <Row href={`#/journal/${last.id}`} title={last.name} subtitle={`${relDays(last.start)} · ${fmtDuration((last.end ?? last.start) - last.start)}`} chevron
-              icon={<Play size={15} fill="currentColor" />} />
-          ) : <Row title="Aucune séance pour l'instant" subtitle="Ta première séance apparaîtra ici" />}
-          <Row href="#/progress?tab=body" title="Poids" icon={<Scale size={16} />} iconBg="bg-[#5e6ad2]" chevron
-            value={lastW ? `${fmtNumber(lastW.kg, 1)} kg` : 'Ajouter'}
-            subtitle={lastW && prevW ? `${lastW.kg - prevW.kg >= 0 ? '+' : ''}${fmtNumber(lastW.kg - prevW.kg, 1)} kg depuis la dernière pesée` : undefined} />
-        </List>
-      </Section>
+      <StepSheet day={stepsOpen ? today : null} onClose={() => setStepsOpen(false)} />
     </Page>
   );
 }

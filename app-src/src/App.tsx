@@ -6,9 +6,9 @@ import { ConfirmHost, ToastHost, toast } from './components/ui';
 import { Today } from './pages/Today';
 import { Train, TemplateEditor } from './pages/Train';
 import { WorkoutPage } from './pages/Workout';
-import { Journal, WorkoutDetail } from './pages/Journal';
-import { Progress, ExerciseDetail } from './pages/Progress';
-import { Photos, PhotoViewer, Compare } from './pages/Photos';
+import { LockIn, WorkoutDetail } from './pages/LockIn';
+import { Nutrition } from './pages/Nutrition';
+import { Steps } from './pages/Steps';
 import { Settings } from './pages/Settings';
 
 function useTheme() {
@@ -35,19 +35,17 @@ export default function App() {
     case 'train': page = <Train />; break;
     case 'template': page = <TemplateEditor key={id} id={id} />; break;
     case 'workout': page = <WorkoutPage />; break;
-    case 'journal': page = id ? <WorkoutDetail key={id} id={id} route={route} /> : <Journal />; break;
-    case 'progress': page = <Progress route={route} />; break;
-    case 'exercise': page = <ExerciseDetail key={id} id={id} />; break;
-    case 'photos': page = <Photos route={route} />; break;
-    case 'photo': page = <PhotoViewer key={id} id={id} />; break;
-    case 'compare': page = <Compare />; break;
+    case 'lockin': page = <LockIn />; break;
+    case 'journal': page = id ? <WorkoutDetail key={id} id={id} route={route} /> : <LockIn />; break;
+    case 'nutrition': page = <Nutrition route={route} />; break;
+    case 'steps': page = <Steps />; break;
     case 'settings': page = <Settings />; break;
     default: page = <Today />;
   }
 
   return (
     <>
-      {section === 'workout' || section === 'photo' ? page : <Layout section={section}>{page}</Layout>}
+      {section === 'workout' ? page : <Layout section={section}>{page}</Layout>}
       <ToastHost />
       <ConfirmHost />
     </>
